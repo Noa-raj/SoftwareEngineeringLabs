@@ -139,11 +139,20 @@ class LoginControllerTest {
         LoginResult result = null;
         while (result == null && System.nanoTime() < deadline) {
             FutureTask<LoginResult> snapshot = new FutureTask<>(() -> {
+
                 Button currentButton = (Button) stage.getScene().lookup("#loginButton");
-                if (!"Welcome".equals(stage.getTitle()) && currentButton.isDisabled()) {
+                Label currentError = (Label) stage.getScene().lookup("#errorLabel");
+
+                boolean locked = currentError != null
+                        && currentError.isVisible()
+                        && currentError.getText().startsWith("Account locked.");
+
+                if (!"Welcome".equals(stage.getTitle())
+                        && currentButton.isDisabled()
+                        && !locked) {
                     return null;
                 }
-                Label currentError = (Label) stage.getScene().lookup("#errorLabel");
+
                 String welcomeText = stage.getScene().getRoot()
                         .lookupAll(".label").stream()
                         .map(node -> ((Label) node).getText())
