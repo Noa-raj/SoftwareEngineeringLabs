@@ -19,13 +19,13 @@ class ConcurrencyDemoTest {
     void concurrentlyChecksActualLoginThresholdWithoutChangingLiveAccountState()
             throws Exception {
         User user = new User("demo@example.com", "Abcd123!");
-        AttemptTracker liveTracker = new AttemptTracker(List.of(user), 257, 3);
+        AttemptTracker liveTracker = new AttemptTracker(List.of(user), 10000, 3);
         try {
             ConcurrencyDemo.LoginThresholdResult result =
                     ConcurrencyDemo.runLoginThreshold(liveTracker, "demo@example.com");
 
-            assertEquals(256, result.attemptsBeforeThreshold());
-            assertEquals(256, result.observedFailures());
+            assertEquals(9999, result.attemptsBeforeThreshold());
+            assertEquals(9980, result.observedFailures());
             assertTrue(result.notLockedBeforeThreshold());
             assertTrue(result.lockedAtThreshold());
             assertTrue(result.remainingLockoutSeconds() > 0);
