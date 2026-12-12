@@ -24,16 +24,15 @@ mvn clean install
 - `server/target/lab7-server.jar`
 - `client/target/lab7-client.jar`
 
-הרצת השרת:
+להרצת קובצי ה-JAR שנמצאים במאגר ב-Windows, פתחו שלושה חלונות CMD מתיקיית הפרויקט הראשית. הריצו את השרת בחלון הראשון:
 ```
-java -jar server/target/lab7-server.jar
+java -jar jars\lab7-server.jar
 ```
-אפשר גם להשתמש בשרת שכבר נבנה ונמצא ב-`jars/lab7-server.jar`.
-
-הרצת לקוח, בשני חלונות טרמינל נפרדים:
+בשני החלונות האחרים הריצו לקוח (אותה פקודה בכל חלון):
 ```
-java -jar client/target/lab7-client.jar
+java -jar jars\lab7-client.jar
 ```
+התחברו משני הלקוחות ל-`localhost` בפורט `3000`. לקוחות נוספים יכולים להתחבר ולהמתין בתור. אפשר גם להריץ JAR שנבנה זה עתה מהנתיב `server\target\lab7-server.jar` או `client\target\lab7-client.jar`.
 קובץ הלקוח כולל את תלויות JavaFX של מערכת ההפעלה שבה Maven בנה אותו. אם המחשבים משתמשים במערכות הפעלה שונות, בנו את הלקוח בנפרד על כל מערכת. אם הרצת ה-JAR נכשלת, הריצו מתוך IntelliJ באמצעות javafx:run לצורך איתור הבעיה.
 
 ## הרצה בשני מחשבים (הנחיה כללית, לא הקובץ החסר של הקורס)
