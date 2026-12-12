@@ -37,6 +37,7 @@ replay_pid*
 
 #others folders & files to ignore
 lab5/
+tests/
 
 #for test resources
 !/src/test/resources/users.txt
