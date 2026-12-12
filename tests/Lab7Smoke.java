@@ -16,6 +16,14 @@ public class Lab7Smoke {
         }
     }
     static void check(boolean b, String m) { if (!b) throw new AssertionError(m); }
+    static GameState nextWithStatus(Client client, String status) throws Exception {
+        for (int i = 0; i < 5; i++) {
+            GameState state = client.next();
+            if (state.status.equals(status)) return state;
+        }
+        throw new AssertionError("Did not receive status " + status);
+    }
+
     static GameState[] move(Client a, Client b, Client active, int cell) throws Exception {
         active.sendToServer(new Move(cell));
         GameState sa = a.next(), sb = b.next();
@@ -65,8 +73,56 @@ public class Lab7Smoke {
             } finally { replacement.closeConnection(); }
         } finally { a.closeConnection(); b.closeConnection(); s.close(); }
     }
+
+    static void runQueue() throws Exception {
+        int port;
+        try (ServerSocket socket = new ServerSocket(0)) { port = socket.getLocalPort(); }
+        SimpleServer s = new SimpleServer(port);
+        s.listen();
+        Client a = new Client(port), b = new Client(port), c = new Client(port), d = new Client(port), e = new Client(port);
+        try {
+            a.openConnection();
+            check(a.next().status.equals("WAITING"), "First player waits");
+            b.openConnection();
+            GameState aStarted = nextWithStatus(a, "PLAYING");
+            GameState bStarted = b.next();
+            check(aStarted.status.equals("PLAYING") && bStarted.status.equals("PLAYING"), "First game starts");
+            Client first = aStarted.symbol == aStarted.turn ? a : b;
+            first.sendToServer(new Move(0));
+            check(a.next().board.charAt(0) != ' ' && b.next().board.charAt(0) != ' ', "Active game records a move");
+
+            c.openConnection();
+            GameState cWaiting = c.next();
+            check(cWaiting.status.equals("WAITING") && cWaiting.message.endsWith("1") && cWaiting.board.equals("         "), "Third client joins queue without seeing active board");
+            d.openConnection();
+            GameState dWaiting = d.next();
+            check(dWaiting.status.equals("WAITING") && dWaiting.message.endsWith("2") && dWaiting.board.equals("         "), "Fourth client follows FIFO order without seeing active board");
+
+            c.closeConnection();
+            check(d.next().message.endsWith("1"), "Queue position updates after waiting client disconnects");
+            b.closeConnection();
+            GameState aRestarted = nextWithStatus(a, "PLAYING");
+            GameState dStarted = nextWithStatus(d, "PLAYING");
+            check(aRestarted.board.equals("         ") && dStarted.board.equals("         "), "Queued client replaces disconnected player in a fresh game");
+            check(aRestarted.symbol != dStarted.symbol, "Replacement game assigns opposite symbols");
+
+            a.closeConnection();
+            check(nextWithStatus(d, "WAITING").message.equals("Waiting for another player..."), "Remaining player waits after disconnect");
+            e.openConnection();
+            check(nextWithStatus(d, "PLAYING").board.equals("         "), "Next client starts a fresh game with waiting player");
+            check(e.next().status.equals("PLAYING"), "New client is paired");
+        } finally {
+            a.closeConnection();
+            b.closeConnection();
+            c.closeConnection();
+            d.closeConnection();
+            e.closeConnection();
+            s.close();
+        }
+    }
+
     public static void main(String[] args) throws Exception {
-        runGame(false); runGame(true);
-        System.out.println("PASS: waiting, assignment, wrong turn, invalid index, occupied square, synchronized board, win, draw, post-game rejection, disconnect, reconnect.");
+        runGame(false); runGame(true); runQueue();
+        System.out.println("PASS: game rules, win, draw, disconnect/reconnect, FIFO waiting queue, queued-client removal, and replacement matchmaking.");
     }
 }

@@ -5,11 +5,14 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Move;
 import ocsf.server.AbstractServer;
 import ocsf.server.ConnectionToClient;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Queue;
 import java.util.Random;
 
 public class SimpleServer extends AbstractServer {
     private ConnectionToClient player1, player2;
+    private final Queue<ConnectionToClient> waitingClients = new ArrayDeque<>();
     private char symbol1 = ' ', symbol2 = ' ', turn = ' ';
     private final char[] board = new char[9];
     private final Random random = new Random();
@@ -23,23 +26,10 @@ public class SimpleServer extends AbstractServer {
 
     @Override
     protected synchronized void clientConnected(ConnectionToClient client) {
-        if (player1 == null) player1 = client;
-        else if (player2 == null) player2 = client;
-        else {
-            send(client, ' ', "FULL", "The game already has two players.");
-            return;
-        }
+        waitingClients.add(client);
         System.out.println("Player connected: " + client.getInetAddress());
-        if (player1 != null && player2 != null) {
-            Arrays.fill(board, ' ');
-            symbol1 = random.nextBoolean() ? 'X' : 'O';
-            symbol2 = symbol1 == 'X' ? 'O' : 'X';
-            turn = random.nextBoolean() ? 'X' : 'O';
-            winner = ' ';
-            status = "PLAYING";
-            System.out.println("Game started. First turn: " + turn);
-            updatePlayers();
-        } else updatePlayers();
+        if (status.equals("WAITING")) startNextGame();
+        updateWaitingClients();
     }
 
     @Override
@@ -94,9 +84,40 @@ public class SimpleServer extends AbstractServer {
         if (player2 != null) send(player2, symbol2, status, messageFor(symbol2));
     }
 
+    private void updateWaitingClients() {
+        int position = 1;
+        for (ConnectionToClient client : waitingClients) {
+            send(client, new GameState("         ", ' ', ' ', "WAITING",
+                    "Waiting for a game. Queue position: " + position++));
+        }
+    }
+
+    private void startNextGame() {
+        if (player1 == null) player1 = waitingClients.poll();
+        if (player2 == null) player2 = waitingClients.poll();
+        if (player1 != null && player2 != null) {
+            Arrays.fill(board, ' ');
+            symbol1 = random.nextBoolean() ? 'X' : 'O';
+            symbol2 = symbol1 == 'X' ? 'O' : 'X';
+            turn = random.nextBoolean() ? 'X' : 'O';
+            winner = ' ';
+            status = "PLAYING";
+            System.out.println("Game started. First turn: " + turn);
+        } else {
+            Arrays.fill(board, ' ');
+            symbol1 = symbol2 = turn = winner = ' ';
+            status = "WAITING";
+        }
+        updatePlayers();
+    }
+
     private void send(ConnectionToClient client, char symbol, String state, String text) {
+        send(client, new GameState(new String(board), symbol, turn, state, text));
+    }
+
+    private void send(ConnectionToClient client, GameState state) {
         try {
-            client.sendToClient(new GameState(new String(board), symbol, turn, state, text));
+            client.sendToClient(state);
         } catch (IOException e) {
             System.out.println("Could not send update: " + e.getMessage());
         }
@@ -113,6 +134,11 @@ public class SimpleServer extends AbstractServer {
     }
 
     private void removePlayer(ConnectionToClient client) {
+        if (waitingClients.remove(client)) {
+            System.out.println("Waiting client disconnected");
+            updateWaitingClients();
+            return;
+        }
         if (client == player1) {
             player1 = player2;
             player2 = null;
@@ -122,6 +148,7 @@ public class SimpleServer extends AbstractServer {
         symbol1 = symbol2 = turn = winner = ' ';
         status = "WAITING";
         System.out.println("Player disconnected");
-        updatePlayers();
+        startNextGame();
+        updateWaitingClients();
     }
 }
