@@ -15,6 +15,10 @@ public class App {
         configuration.addAnnotatedClass(Lecturer.class);
         configuration.addAnnotatedClass(Course.class);
         configuration.addAnnotatedClass(Class.class);
+        String username = System.getenv("LAB8_DB_USERNAME");
+        if (username != null && !username.isBlank()) {
+            configuration.setProperty("hibernate.connection.username", username);
+        }
         configuration.setProperty("hibernate.connection.password", password);
         return configuration.buildSessionFactory();
     }
