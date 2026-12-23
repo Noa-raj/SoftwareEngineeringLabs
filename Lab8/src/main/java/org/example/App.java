@@ -9,13 +9,12 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public class App {
-    private static SessionFactory getSessionFactory(String password) {
+    private static SessionFactory getSessionFactory(String username, String password) {
         Configuration configuration = new Configuration();
         configuration.addAnnotatedClass(Student.class);
         configuration.addAnnotatedClass(Lecturer.class);
         configuration.addAnnotatedClass(Course.class);
         configuration.addAnnotatedClass(Class.class);
-        String username = System.getenv("LAB8_DB_USERNAME");
         if (username != null && !username.isBlank()) {
             configuration.setProperty("hibernate.connection.username", username);
         }
@@ -92,17 +91,31 @@ public class App {
     }
 
     public static void main(String[] args) {
+        String username = System.getenv("LAB8_DB_USERNAME");
         String password = System.getenv("LAB8_DB_PASSWORD");
+        java.util.Scanner scanner = null;
+        if (password == null && username == null) {
+            if (System.console() != null) {
+                username = System.console().readLine("MySQL username (Enter for softwareEngineering): ");
+            } else {
+                scanner = new java.util.Scanner(System.in);
+                System.out.print("MySQL username (Enter for softwareEngineering): ");
+                username = scanner.nextLine();
+            }
+        }
         if (password == null) {
             if (System.console() != null) {
                 password = new String(System.console().readPassword("MySQL password: "));
             } else {
                 System.out.print("MySQL password: ");
-                password = new java.util.Scanner(System.in).nextLine();
+                if (scanner == null) {
+                    scanner = new java.util.Scanner(System.in);
+                }
+                password = scanner.nextLine();
             }
         }
 
-        try (SessionFactory factory = getSessionFactory(password)) {
+        try (SessionFactory factory = getSessionFactory(username, password)) {
             try (Session session = factory.openSession()) {
                 Transaction transaction = session.beginTransaction();
                 try {
@@ -115,8 +128,13 @@ public class App {
             }
             try (Session session = factory.openSession()) {
                 Transaction transaction = session.beginTransaction();
-                printData(session);
-                transaction.commit();
+                try {
+                    printData(session);
+                    transaction.commit();
+                } catch (RuntimeException exception) {
+                    transaction.rollback();
+                    throw exception;
+                }
             }
         }
     }

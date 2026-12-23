@@ -17,7 +17,7 @@ mvn clean package
 java -jar target/lab8-1.0-SNAPSHOT.jar
 ```
 
-Enter your local MySQL password when prompted, or set the LAB8_DB_PASSWORD environment variable. The default database username is softwareEngineering. Set LAB8_DB_USERNAME to another username (for example, root) when necessary. The database URL is defined in src/main/resources/hibernate.properties.
+Enter your local MySQL username (for example, root) and password when prompted. Press Enter at the username prompt to use softwareEngineering. For automated runs, set LAB8_DB_USERNAME and LAB8_DB_PASSWORD. The database URL is defined in src/main/resources/hibernate.properties.
 
 Hibernate recreates the lab tables on each run. Use a dedicated database for this exercise.
 
